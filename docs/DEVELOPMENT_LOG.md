@@ -24,3 +24,7 @@
 - 查閱 https://tdx.transportdata.tw/api-service/swagger 及 https://tdx.transportdata.tw/data-provide 。基礎服務有用量計點，未確認剩餘免費額度前不擴大呼叫或購買服務。
 - 新增 scripts/tdx_probe.py：https://github.com/CHANCECRAFT/chancecraft.github.io/commit/d8189b2b1ca26057e6599fed6428c527db1ae789 。使用 OAuth、每端點最多五筆樣本、30秒逾時、只輸出欄位名稱及狀態；不輸出權杖、不寫入正式候選池。除已驗證的市區公車 Stop 外，其餘路徑均待實測。指令 python3 scripts/tdx_probe.py --probe（須在有 Secrets 的安全環境）。本輪未執行探測。
 - 尚缺公路客運、渡輪、特殊公車分類、逐路線資格、完整下載與更新、前端整合、交接手冊。未合併或部署。
+
+
+## 2026-11-30 07:16 後（台灣時間）— 使用者提供月票路線表
+直接閱讀十張 MenGo 截圖 IMG_3817–3826，轉錄業者、路線及固定／預約分類，共204個表列項目至 `data/tpass-route-reference.json`，提交 0e13fcbf5c3668f4fea243c756e781bef1d6141c。來源原始網址與版本尚待核對；幸福巴士表未完整截取，不能將服務區域視為站點。保留8037、8050排除規則與8503/8504改號備註。下一步以業者及路線對應 TDX RouteUID/SubRouteUID 與站序，確認合併標示、代駛及重疊分類。此次未執行資料擷取或測試，未修改 main 或部署。
