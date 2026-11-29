@@ -17,3 +17,10 @@
 - 新增 .github/workflows/v3-validation.yml，使用唯讀權限，開發分支 push 或 PR 時執行 `python3 -m unittest discover -s scripts -p 'test_*.py' -v`。提交：https://github.com/CHANCECRAFT/chancecraft.github.io/commit/63d6fb1f147cdfc9d8037084617dd6fc90036467
 - 建立草稿 PR：https://github.com/CHANCECRAFT/chancecraft.github.io/pull/1 。未合併、未部署。
 - 本輪未新增官方來源；沿用先前紀錄的官方來源，尚待逐路線核對。CI 結果尚待查詢，不宣稱通過。資料擷取、更新及網站整合仍未完成。
+
+## 2026-11-30 06:54｜CI 結果與 API 探測工具
+- main 仍為 76f75698567ca6be5b9665dd2bddbe9d2ec0aced；開發分支起點 ee3d5014c55e98486beed06dc9a8b31364234f9d。
+- 四次 V3 station validation 均成功，最新：https://github.com/CHANCECRAFT/chancecraft.github.io/actions/runs/46315014017 。僅證明既有單元測試通過，不代表真實站點資格已核實。
+- 查閱 https://tdx.transportdata.tw/api-service/swagger 及 https://tdx.transportdata.tw/data-provide 。基礎服務有用量計點，未確認剩餘免費額度前不擴大呼叫或購買服務。
+- 新增 scripts/tdx_probe.py：https://github.com/CHANCECRAFT/chancecraft.github.io/commit/d8189b2b1ca26057e6599fed6428c527db1ae789 。使用 OAuth、每端點最多五筆樣本、30秒逾時、只輸出欄位名稱及狀態；不輸出權杖、不寫入正式候選池。除已驗證的市區公車 Stop 外，其餘路徑均待實測。指令 python3 scripts/tdx_probe.py --probe（須在有 Secrets 的安全環境）。本輪未執行探測。
+- 尚缺公路客運、渡輪、特殊公車分類、逐路線資格、完整下載與更新、前端整合、交接手冊。未合併或部署。
