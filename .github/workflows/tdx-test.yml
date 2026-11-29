@@ -1,0 +1,35 @@
+
+name: TDX connection test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Test TDX authentication and station API
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+        shell: python
+        run: |
+          import os, json, urllib.request, urllib.parse, urllib.error
+          def request(url, data=None, headers=None):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers or {}), timeout=30) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  raise SystemExit(f'HTTP {e.code}: {url.split("?")[0]}') from None
+          if not all(os.environ.get(k) for k in ('TDX_CLIENT_ID','TDX_CLIENT_SECRET')):
+              raise SystemExit('Missing repository secrets')
+          token = request('https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token', urllib.parse.urlencode({'grant_type':'client_credentials','client_id':os.environ['TDX_CLIENT_ID'],'client_secret':os.environ['TDX_CLIENT_SECRET']}).encode(), {'Content-Type':'application/x-www-form-urlencoded'})['access_token']
+          print('Authentication successful')
+          headers = {'Authorization':'Bearer '+token}
+          url = 'https://tdx.transportdata.tw/api/basic/v2/Bus/Stop/City/Kaohsiung?%24top=5&%24format=JSON'
+          rows = request(url, headers=headers)
+          if not isinstance(rows,list) or not rows:
+              raise SystemExit('Unexpected or empty station response')
+          print(f'Kaohsiung bus sample: {len(rows)} records')
+          print('Available fields:', ', '.join(sorted(rows[0])))
