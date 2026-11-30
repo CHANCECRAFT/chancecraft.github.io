@@ -1,0 +1,15 @@
+{
+  "monthlyPoints": 3,
+  "source": "使用者確認：免費帳號每月3點",
+  "paidRequestsAllowed": false,
+  "settlementLocalTime": "01:00",
+  "timezone": "Asia/Taipei",
+  "dailyCheckLocalTime": "04:00",
+  "minimumRequestIntervalSeconds": 15,
+  "maxRateLimitRetries": 1,
+  "stopOnPersistent429": true,
+  "fullDownload": "only on verified source change and confirmed remaining budget",
+  "retainLastVerifiedData": true,
+  "usageBalance": "manual confirmation; delayed settlement",
+  "automaticFullDownloadEnabled": false
+}
