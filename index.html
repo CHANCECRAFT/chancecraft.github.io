@@ -7,8 +7,8 @@ fieldset{display:block}fieldset label{display:inline-flex;align-items:center;gap
 html { scroll-padding-top: 70px; }
 .brand {
   --bar: 60px;
-  --cover: clamp(260px, 67vh, 600px);
-  --cover: clamp(260px, 67svh, 600px);
+  --cover: 100vh;
+  --cover: 100dvh;
   height: var(--cover);
   position: sticky;
   top: calc(var(--bar) - var(--cover));
@@ -21,7 +21,7 @@ html { scroll-padding-top: 70px; }
   position: absolute;
   bottom: 8px;
   inset-inline: 0;
-  width: min(72vw, 370px, 48vh);
+  width: min(82vw, 520px, 49vh);
   aspect-ratio: 920 / 760;
   margin-inline: auto;
   overflow: hidden;
@@ -54,10 +54,29 @@ html { scroll-padding-top: 70px; }
   #languagePicker { position: absolute; right: 0; }
   html { scroll-padding-top: 0; }
 }
+.cover-copy {
+  position: absolute;
+  inset-inline: 18px;
+  bottom: max(5%, env(safe-area-inset-bottom));
+  text-align: center;
+  color: #45453e;
+}
+.cover-copy p { max-width: 38ch; margin: 0 auto .55rem; text-wrap: balance; }
+.cover-copy a { display: inline-block; padding: 8px 14px; text-underline-offset: .25em; }
+#visit { width: auto; max-width: 100%; margin: 12px auto 0; padding: 10px 22px; }
+#visit[hidden] { display: none; }
+#visit[data-visited="true"] { color: #214d3d; background: #fffefa; border: 1px solid #597866; }
+.history-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #dedad1; }
+.history-row button { width: auto; flex: none; margin: 0; padding: 8px 12px; font-size: .9rem; }
+@media (max-height: 460px) { .cover-copy { bottom: 2%; } .cover-copy p { max-width: 70ch; } }
 </style></head><body>
-<div class="brand"><div class="brand-mark"><img src="brand.jpg" width="1536" height="1024" alt="偶然製造 CHANCECRAFT"></div><select id="languagePicker" aria-label="Language"><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></div><main>
+<div class="brand"><div class="brand-mark"><img src="brand.jpg" width="1536" height="1024" alt="偶然製造 CHANCECRAFT"></div><select id="languagePicker" aria-label="Language"><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select>
+<div class="cover-copy">
+  <p data-msg="howTo">在高雄隨機抽一站，搭車到站後，散步、拍照，看看會遇見什麼。</p>
+  <a href="#drawSection"><span data-msg="begin">下滑開始抽站</span> <span aria-hidden="true">↓</span></a>
+</div></div><main>
 <header class="project-intro"><h1 data-msg="title">迷路在高雄</h1><p><i>Lost in My Hometown.</i></p><p data-msg="sub"></p></header>
-<section><h2 data-msg="drawTitle"></h2><p data-msg="intro"></p>
+<section id="drawSection"><h2 data-msg="drawTitle"></h2><p data-msg="intro"></p>
 <fieldset id="modes"><legend data-msg="modes"></legend>
 <label><input type="checkbox" value="台鐵" disabled><span data-msg="台鐵">台鐵</span></label>
 <label><input type="checkbox" value="捷運" disabled><span data-msg="捷運">捷運</span></label>
@@ -66,8 +85,8 @@ html { scroll-padding-top: 70px; }
 
 </fieldset><p id="status" role="status"></p><noscript>抽籤需要 JavaScript。</noscript>
 <label><input type="checkbox" id="exclude" checked> <span data-msg="exclude"></span></label><p class="muted" id="count"></p>
-<div id="result" aria-live="polite"><div id="type"></div><div id="station"></div><p id="services" hidden></p></div>
-<button id="draw" disabled data-msg="draw"></button><div id="actions" hidden><a class="action secondary" id="map" target="_blank" rel="noopener noreferrer" data-msg="map"></a><button class="secondary" id="visit" data-msg="visit"></button><button class="secondary" id="share" data-msg="share"></button></div>
+<div id="result" aria-live="polite"><div id="type"></div><div id="station"></div><p id="services" hidden></p><button id="visit" hidden></button></div>
+<button id="draw" disabled data-msg="draw"></button><div id="actions" hidden><a class="action secondary" id="map" target="_blank" rel="noopener noreferrer" data-msg="map"></a><button class="secondary" id="share" data-msg="share"></button></div>
 <p><small data-msg="reminder"></small></p></section>
 <section><h2 data-msg="history"></h2><div id="history"></div><button class="secondary" id="export" data-msg="export"></button><small data-msg="private"></small></section>
 <section><h2 data-msg="together"></h2><p data-msg="join"></p><p>#偶然製造 #迷路在高雄 #LostInMyHometown</p><button class="secondary" id="invite" data-msg="invite"></button></section>

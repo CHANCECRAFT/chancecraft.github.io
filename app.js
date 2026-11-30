@@ -3,6 +3,7 @@
   const el = id => document.getElementById(id);
   const cover = document.querySelector('.brand');
   const logo = cover.querySelector('.brand-mark');
+  const coverCopy = cover.querySelector('.cover-copy');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
   function positionLogo() {
@@ -12,7 +13,10 @@
     const progress = reducedMotion.matches ? 0 : Math.min(1, Math.max(0, window.scrollY / (height - bar)));
     const fullHeight = logo.offsetHeight;
     const endScale = Math.min(1, (bar - 16) / fullHeight);
-    const offset = Math.max(0, (height - fullHeight) / 2 - 8);
+    const copyTop = coverCopy.offsetTop;
+    const offset = Math.max(0, height - 8 - (copyTop + fullHeight) / 2);
+    coverCopy.style.opacity = Math.max(0, 1 - progress * 3);
+    coverCopy.style.visibility = progress < 1 / 3 ? 'visible' : 'hidden';
     logo.style.setProperty('--logo-offset', -offset * (1 - progress) + 'px');
     logo.style.setProperty('--logo-scale', 1 - progress * (1 - endScale));
   }
@@ -22,6 +26,7 @@
   window.addEventListener('scroll', scheduleLogo, {passive: true});
   window.addEventListener('resize', scheduleLogo);
   reducedMotion.addEventListener('change', scheduleLogo);
+  new ResizeObserver(scheduleLogo).observe(coverCopy);
   positionLogo();
 
   const choices = [...el('modes').querySelectorAll('input')];
@@ -82,10 +87,13 @@
     el('actions').hidden = !selected;
     el('services').hidden = !selected?.routes?.length;
     el('services').textContent = selected?.routes ? t('services') + ' · ' + selected.routes.join(' / ') : '';
+    el('visit').hidden = !selected;
     if (selected) {
       el('map').href = 'https://www.google.com/maps/search/?api=1&query=' +
         encodeURIComponent(selected.lat + ',' + selected.lon);
-      el('visit').disabled = visitedIds().has(selected.id);
+      const visited = visitedIds().has(selected.id);
+      el('visit').dataset.visited = String(visited);
+      el('visit').textContent = t(visited ? 'undoVisit' : 'visit');
     }
   }
   function refresh() {
@@ -103,7 +111,21 @@
     for (const v of visits) {
       const line = document.createElement('p');
       line.textContent = historyText(v);
-      el('history').append(line);
+      const row = document.createElement('div');
+      row.className = 'history-row';
+      const remove = document.createElement('button');
+      remove.className = 'secondary';
+      remove.textContent = t('removeVisit');
+      remove.setAttribute('aria-label', t('removeVisit') + ' · ' + historyText(v));
+      remove.onclick = () => {
+        const index = visits.indexOf(v);
+        visits = visits.filter(item => item !== v);
+        saveVisits();
+        const remaining = el('history').querySelectorAll('button');
+        (remaining[Math.min(index, remaining.length - 1)] || el('export')).focus();
+      };
+      row.append(line, remove);
+      el('history').append(row);
     }
   }
   function translate() {
@@ -146,13 +168,20 @@
     selected = pick(candidates);
     showSelection();
   };
-  el('visit').onclick = () => {
-    if (!selected || visitedIds().has(selected.id)) return;
-    const date = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Taipei'}).format(new Date());
-    visits.unshift({id:selected.id, type:selected.type, name:selected.name, names:selected.names, date});
+  function saveVisits() {
     try { localStorage.setItem('lost-kh-v1', JSON.stringify(visits)); } catch { alert(t('saveFailed')); }
     renderHistory();
     refresh();
+  }
+  el('visit').onclick = () => {
+    if (!selected) return;
+    if (visitedIds().has(selected.id)) {
+      visits = visits.filter(v => resolveVisit(v).id !== selected.id);
+    } else {
+      const date = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Taipei'}).format(new Date());
+      visits.unshift({id:selected.id, type:selected.type, name:selected.name, names:selected.names, date});
+    }
+    saveVisits();
   };
   async function share(text) {
     try {
