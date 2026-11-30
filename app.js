@@ -1,6 +1,29 @@
 (() => {
   'use strict';
   const el = id => document.getElementById(id);
+  const cover = document.querySelector('.brand');
+  const logo = cover.querySelector('.brand-mark');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let frame = 0;
+  function positionLogo() {
+    frame = 0;
+    const height = cover.offsetHeight;
+    const bar = parseFloat(getComputedStyle(cover).getPropertyValue('--bar'));
+    const progress = reducedMotion.matches ? 0 : Math.min(1, Math.max(0, window.scrollY / (height - bar)));
+    const fullHeight = logo.offsetHeight;
+    const endScale = Math.min(1, (bar - 16) / fullHeight);
+    const offset = Math.max(0, (height - fullHeight) / 2 - 8);
+    logo.style.setProperty('--logo-offset', -offset * (1 - progress) + 'px');
+    logo.style.setProperty('--logo-scale', 1 - progress * (1 - endScale));
+  }
+  function scheduleLogo() {
+    if (!frame) frame = requestAnimationFrame(positionLogo);
+  }
+  window.addEventListener('scroll', scheduleLogo, {passive: true});
+  window.addEventListener('resize', scheduleLogo);
+  reducedMotion.addEventListener('change', scheduleLogo);
+  positionLogo();
+
   const choices = [...el('modes').querySelectorAll('input')];
   const languages = ['zh-Hant', 'en', 'ja', 'ko'];
   const modes = choices.map(input => input.value);
@@ -118,12 +141,8 @@
     translate();
   };
   el('draw').onclick = () => {
-    let candidates = pool();
+    const candidates = pool();
     if (!candidates.length) return;
-    if (el('method').value === 'mode') {
-      const type = pick([...new Set(candidates.map(s => s.type))]);
-      candidates = candidates.filter(s => s.type === type);
-    }
     selected = pick(candidates);
     showSelection();
   };
