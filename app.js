@@ -109,6 +109,7 @@
   }
   let thumbs = [];
   function renderHistory() {
+    updateFootprints();
     thumbs.forEach(URL.revokeObjectURL); thumbs = [];
     el('mapTrip').disabled=!visits.some(v=>Number.isFinite(coordinates(v).lat));
     el('export').disabled = !journalReady || !visits.length;
@@ -224,6 +225,196 @@
       }
       navigator.storage?.persist?.().catch(()=>{});
     });
+  };
+  const footDialog=el('footprints'), footSelect=el('footSelect');
+  let streetTiles=false, focusVisit=false, renderedKey=null;
+  try { streetTiles=localStorage.getItem('chancecraft-street-map')==='yes'; } catch {}
+  function svgNode(tag,attrs) {
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+    return node;
+  }
+  function mapPoint(v) {
+    const {lat,lon}=coordinates(v);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    const rad=Math.max(-85,Math.min(85,lat))*Math.PI/180;
+    return {x:(lon+180)/360,y:(1-Math.asinh(Math.tan(rad))/Math.PI)/2};
+  }
+  function updateFootprints() {
+    if (!footDialog.open) return;
+    const old=renderedKey;
+    footSelect.replaceChildren();
+    visits.forEach((v,index)=>footSelect.add(new Option((index+1)+'. '+historyText(v),v.key)));
+    if (visits.length) footSelect.value=visits.some(v=>v.key===old)?old:visits[visits.length-1].key;
+    drawFootprints();
+    if(card.open)resetCard();
+  }
+  function drawFootprints() {
+    const svg=el('footCanvas'), idx=footSelect.selectedIndex, visit=visits[idx];
+    const points=visits.map(mapPoint), chosen=points[idx], valid=points.filter(Boolean);
+    renderedKey=visit?.key;
+    svg.replaceChildren();
+    el('footTiles').textContent=t(streetTiles?'footDisable':'footEnable');
+    el('footCredit').hidden=!streetTiles || !valid.length;
+    el('footFocus').disabled=!chosen; el('footFit').disabled=!valid.length;
+    el('footCard').disabled=!valid.length;
+    footSelect.disabled=!visit;
+    el('footGoogle').hidden=!visit;
+    el('footInfo').textContent=visit ? (idx+1)+'. '+historyText(visit)+(chosen?'':' · '+t('footMissing')) : t('footEmpty');
+    if (visit) {
+      const loc=coordinates(visit);
+      el('footGoogle').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(chosen?loc.lat+','+loc.lon:visit.name+' 高雄');
+    }
+    if (!valid.length) return;
+    const w=640,h=460;
+    let xmin=Infinity,ymin=Infinity,xmax=-Infinity,ymax=-Infinity;
+    for (const p of valid) { xmin=Math.min(xmin,p.x); xmax=Math.max(xmax,p.x); ymin=Math.min(ymin,p.y); ymax=Math.max(ymax,p.y); }
+    const close=focusVisit && chosen;
+    const fit=Math.min((w-90)/Math.max(1e-10,xmax-xmin),(h-90)/Math.max(1e-10,ymax-ymin));
+    const zoom=close?16:Math.max(0,Math.min(15,Math.floor(Math.log2(fit/256))));
+    const scale=256*2**zoom;
+    const left=(close?chosen.x:(xmin+xmax)/2)*scale-w/2;
+    const top=(close?chosen.y:(ymin+ymax)/2)*scale-h/2;
+    if (streetTiles) {
+      const side=2**zoom;
+      for (let x=Math.max(0,Math.floor(left/256));x<=Math.min(side-1,Math.floor((left+w)/256));x++) {
+        for (let y=Math.max(0,Math.floor(top/256));y<=Math.min(side-1,Math.floor((top+h)/256));y++) {
+          svg.append(svgNode('image',{x:x*256-left,y:y*256-top,width:256,height:256,href:'https://tile.openstreetmap.org/'+zoom+'/'+x+'/'+y+'.png'}));
+        }
+      }
+    }
+    let line='',start=true;
+    for (const p of points) {
+      if (!p) { start=true; continue; }
+      line+=(start?'M':'L')+(p.x*scale-left).toFixed(2)+' '+(p.y*scale-top).toFixed(2)+' '; start=false;
+    }
+    svg.append(svgNode('path',{d:line,fill:'none',stroke:'#00534a','stroke-width':4,'stroke-opacity':.8}));
+    function marker(p,n,active) {
+      const x=p.x*scale-left,y=p.y*scale-top;
+      const group=svgNode('g',{transform:'translate('+x+' '+y+')',cursor:'pointer'});
+      const number=svgNode('text',{'text-anchor':'middle',y:5,fill:'white','font-size':14,'font-weight':'bold'});
+      number.textContent=n+1;
+      group.append(svgNode('circle',{r:active?17:14,fill:active?'#a83e20':'#23594f',stroke:'white','stroke-width':2}),number);
+      group.onclick=()=>{footSelect.selectedIndex=n;drawFootprints();};
+      svg.append(group);
+    }
+    points.forEach((p,n)=>{ if(p && n!==idx) marker(p,n,false); });
+    if(chosen) marker(chosen,idx,true);
+  }
+  document.querySelectorAll('[data-footprint]').forEach(button=>button.onclick=()=>{
+    focusVisit=false; renderedKey=null; footDialog.showModal(); updateFootprints();
+  });
+  footSelect.onchange=drawFootprints;
+  el('footFit').onclick=()=>{focusVisit=false;drawFootprints();};
+  el('footFocus').onclick=()=>{focusVisit=true;drawFootprints();};
+  el('footTiles').onclick=()=>{
+    streetTiles=!streetTiles;
+    try { localStorage.setItem('chancecraft-street-map',streetTiles?'yes':'no'); } catch {}
+    drawFootprints();
+  };
+
+  const card=el('cardDialog'), canvas=el('cardCanvas'), photoChoice=el('cardPhoto');
+  let cardBlob=null, cardVersion=0;
+  function paintFootprint(photo) {
+    const ctx=canvas.getContext('2d'), selected=footSelect.selectedIndex, row=visits[selected];
+    const points=visits.map(mapPoint);
+    const box={x:44,y:175,w:992,h:photo?610:930};
+    ctx.fillStyle='#f7f4ea'; ctx.fillRect(0,0,1080,1350);
+    function label(text,x,y,font,color,max=990) {
+      ctx.fillStyle=color; ctx.font=font; ctx.fillText(text,x,y,max);
+    }
+    label('CHANCECRAFT   /   KAOHSIUNG',44,54,'26px monospace','#466459');
+    label(t('footprint'),44,138,'bold 72px Georgia,serif','#203a32');
+    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+    for(const p of points) if(p) {minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
+    const scale=Math.min(9500000,(box.w-108)/Math.max(1e-9,maxX-minX),(box.h-108)/Math.max(1e-9,maxY-minY));
+    const X=p=>box.x+box.w/2+(p.x-(minX+maxX)/2)*scale;
+    const Y=p=>box.y+box.h/2+(p.y-(minY+maxY)/2)*scale;
+    ctx.save();ctx.beginPath();ctx.rect(box.x,box.y,box.w,box.h);ctx.clip();
+    ctx.fillStyle='#e9ece2';ctx.fillRect(box.x,box.y,box.w,box.h);
+    ctx.fillStyle='#aab9a9';
+    for(const site of dataset?.stations || []) {
+      const p=mapPoint(site);if(!p)continue;
+      const x=X(p),y=Y(p);
+      if(x>=box.x && x<=box.x+box.w && y>=box.y && y<=box.y+box.h) ctx.fillRect(x,y,2.4,2.4);
+    }
+    let move=true;ctx.beginPath();
+    for(const p of points){if(!p){move=true;continue;} if(move)ctx.moveTo(X(p),Y(p));else ctx.lineTo(X(p),Y(p));move=false;}
+    ctx.strokeStyle='#336b59';ctx.lineWidth=4;ctx.stroke();
+    const numbered=new Set([points.findIndex(Boolean),points.findLastIndex(Boolean),selected]);
+    function pin(p,n,large) {
+      const x=X(p),y=Y(p);ctx.beginPath();ctx.arc(x,y,large?21:6,0,2*Math.PI);
+      ctx.fillStyle=n===selected?'#a73922':'#295847';ctx.fill();ctx.strokeStyle='#fffdf7';ctx.lineWidth=large?3:1;ctx.stroke();
+      if(large){ctx.textAlign='center';label(String(n+1),x,y+7,'bold 22px sans-serif','white',37);ctx.textAlign='left';}
+    }
+    points.forEach((p,n)=>{if(p)pin(p,n,false);});
+    for(const n of numbered) if(n!==selected && points[n]) pin(points[n],n,true);
+    if(points[selected]) pin(points[selected],selected,true);
+    ctx.restore();
+    if(photo){
+      const area={x:44,y:805,w:992,h:300};
+      ctx.fillStyle='#e4ded2';ctx.fillRect(area.x,area.y,area.w,area.h);
+      const ratio=Math.min(area.w/photo.naturalWidth,area.h/photo.naturalHeight);
+      const w=photo.naturalWidth*ratio,h=photo.naturalHeight*ratio;
+      ctx.drawImage(photo,area.x+(area.w-w)/2,area.y+(area.h-h)/2,w,h);
+    }
+    label(t('cardLegend'),44,1145,'23px sans-serif','#46594c');
+    label('#'+(selected+1)+'  '+displayName(resolveVisit(row)),44,1215,'bold 52px Georgia,serif','#203a32');
+    label(historyText(row),44,1260,'27px sans-serif','#354339');
+    label('chancecraft.github.io',44,1320,'24px monospace','#466459');
+  }
+  async function prepareCard() {
+    const version=++cardVersion;
+    cardBlob=null;el('cardSave').disabled=true;el('cardShare').disabled=true;el('cardStatus').textContent='';
+    const row=visits[footSelect.selectedIndex];if(!row)return;
+    let img=null,url;
+    try {
+      if(photoChoice.value!=='') {
+        const photo=row.photos.find(p=>p.id===photoChoice.value);
+        url=URL.createObjectURL(photo.blob);img=new Image();img.src=url;await img.decode();
+      }
+      if(version!==cardVersion)return;
+      paintFootprint(img);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if(version!==cardVersion)return;
+      if(!blob)throw Error('PNG');
+      cardBlob=blob;el('cardSave').disabled=false;el('cardShare').disabled=false;
+    } catch { if(version===cardVersion)el('cardStatus').textContent=t('cardError'); }
+    finally { if(url)URL.revokeObjectURL(url); }
+  }
+  function resetCard() {
+    el('cardPlatforms').hidden=true;
+    const row=visits[footSelect.selectedIndex];if(!row){card.close();return;}
+    photoChoice.replaceChildren(new Option(t('cardNone'),''));
+    (row.photos || []).forEach((p,i)=>photoChoice.add(new Option(t('photos')+' '+(i+1),p.id)));
+    prepareCard();
+  }
+  el('footCard').onclick=()=>{card.showModal();resetCard();};
+  photoChoice.onchange=prepareCard;
+  card.onclose=()=>{++cardVersion;cardBlob=null;};
+  el('cardSave').onclick=()=>{if(cardBlob)download(cardBlob,'chancecraft-footprints.png');};
+  function cardCaption() {
+    return [t('footprint'),historyText(visits[footSelect.selectedIndex]),'IG @chancecraft.studio',
+      '#偶然製造 #迷路在高雄 #CHANCECRAFT #LostInMyHometown','https://chancecraft.github.io/'].join('\n');
+  }
+  el('cardCopy').onclick=async()=>{
+    try {await navigator.clipboard.writeText(cardCaption());el('cardStatus').textContent=t('copied');}
+    catch {prompt(t('copyCaption'),cardCaption());}
+  };
+  el('cardShare').onclick=()=>{
+    const text=encodeURIComponent(cardCaption());
+    el('cardX').href='https://x.com/intent/tweet?text='+text;
+    el('cardThreads').href='https://www.threads.com/intent/post?text='+text;
+    el('cardPlatforms').hidden=false;el('cardPlatforms').querySelector('a').focus();
+  };
+  el('cardNative').onclick=async()=>{
+    if(!cardBlob)return;
+    const blob=cardBlob;
+    try {
+      const file=new File([blob],'chancecraft-footprints.png',{type:'image/png'});
+      if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text:cardCaption()});return;}
+    } catch(error){if(error.name==='AbortError')return;}
+    download(blob,'chancecraft-footprints.png');el('cardStatus').textContent=t('cardFallback');
   };
   const drawer = el('drawer');
   el('openMenu').onclick = () => drawer.showModal();

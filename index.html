@@ -87,11 +87,45 @@ html { scroll-padding-top: 70px; }
 #again[hidden] {display:none}
 .history-row details {width:100%}
 .photo-grid {display:flex;gap:6px;flex-wrap:wrap}
+#footprints { width:min(94vw,680px); max-height:90dvh; overflow:auto; border:1px solid #dcd8cf; background:#fffefa; color:#242422; padding:18px; }
+#footprints::backdrop { background:#16191580; }
+#footprints form {float:right} #footprints form button {margin:0; width:auto;padding:8px 14px}
+#footCanvas {display:block;width:100%;background:#f1f0e9;border:1px solid #dcd8cf}
+.foot-actions {display:flex;gap:8px;margin:8px 0} .foot-actions button {padding:8px}
+#footCredit {margin:0;text-align:right;font-size:.8rem} #footprints [hidden] {display:none}
+#cardDialog {width:min(94vw,600px);max-height:92dvh;overflow:auto;background:#fffefa;color:#242422;border:1px solid #dcd8cf;padding:16px}
+#cardDialog::backdrop {background:#16191580} #cardDialog form {float:right} #cardDialog form button {margin:0;width:auto;padding:8px 14px}
+#cardCanvas {display:block;width:auto;max-width:100%;height:auto;max-height:57vh;margin:12px auto}
 </style></head><body>
+<dialog id="footprints" aria-labelledby="footTitle">
+<form method="dialog"><button class="secondary" data-msg="closeMenu"></button></form>
+<h2 id="footTitle" data-msg="footprint"></h2>
+<p id="footHelp" data-msg="footHelp"></p>
+<svg id="footCanvas" viewBox="0 0 640 460" role="img" aria-labelledby="footTitle footInfo"></svg>
+<p id="footCredit" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
+<p id="footInfo" role="status"></p>
+<label><span data-msg="footVisit"></span> <select id="footSelect"></select></label>
+<div class="foot-actions"><button id="footFit" class="secondary" data-msg="footFit"></button><button class="secondary" id="footFocus" data-msg="footFocus"></button></div>
+<a id="footGoogle" target="_blank" rel="noopener" data-msg="map"></a>
+<button type="button" id="footCard" data-msg="footCard"></button>
+<p id="footConsent" data-msg="footConsent"></p><button class="secondary" id="footTiles"></button>
+</dialog>
+<dialog id="cardDialog" aria-labelledby="cardTitle">
+<form method="dialog"><button class="secondary" data-msg="closeMenu"></button></form>
+<h2 id="cardTitle" data-msg="footCard"></h2>
+<label><span data-msg="cardPhoto"></span> <select id="cardPhoto"></select></label>
+<canvas id="cardCanvas" width="1080" height="1350"></canvas>
+<div class="foot-actions"><button id="cardSave" data-msg="cardSave"></button><button id="cardShare" data-msg="cardShare"></button></div>
+<div id="cardPlatforms" hidden>
+<nav class="social-platforms"><a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a><a id="cardX" target="_blank" rel="noopener noreferrer">X</a><a id="cardThreads" target="_blank" rel="noopener noreferrer">Threads</a><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Facebook</a></nav>
+<p data-msg="socialHint"></p><button class="secondary" id="cardCopy" data-msg="copyCaption"></button>
+<button class="secondary" id="cardNative" data-msg="systemShare"></button></div>
+<p id="cardStatus" role="status"></p>
+</dialog>
 <dialog id="drawer" aria-labelledby="drawerTitle">
 <form method="dialog"><button class="secondary" id="closeMenu" data-msg="closeMenu"></button></form>
 <h2 id="drawerTitle" data-msg="menu"></h2>
-<p class="muted" data-msg="deviceProfile"></p>
+<p class="muted" data-msg="deviceProfile"></p><button type="button" data-footprint data-msg="footprint"></button>
 <details id="journeys"><summary data-msg="history"></summary><div id="history"></div>
 <button id="mapTrip" class="secondary" data-msg="mapTrip"></button>
 <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener" data-msg="myMaps"></a><p data-msg="mapHint"></p><button class="secondary" id="export" data-msg="export"></button><button class="secondary" id="restore" data-msg="restore"></button><input hidden type="file" id="backupFile" accept=".zip,application/zip"><small data-msg="backupHint"></small><p id="journalStatus" role="status"></p></details>
@@ -114,7 +148,7 @@ html { scroll-padding-top: 70px; }
 <label><input type="checkbox" id="exclude" checked> <span data-msg="exclude"></span></label><p class="muted" id="count"></p>
 <div id="result" aria-live="polite"><div id="type"></div><div id="station"></div><p id="services" hidden></p><input hidden type="file" id="visitPhoto" accept="image/*" multiple><button id="visit" hidden></button><button class="secondary" id="again" hidden data-msg="again"></button></div>
 <button id="draw" disabled data-msg="draw"></button><div id="actions" hidden><a class="action secondary" id="map" target="_blank" rel="noopener noreferrer" data-msg="map"></a><button class="secondary" id="share" data-msg="photoShare"></button></div>
-<p><small data-msg="reminder"></small></p></section>
+<button type="button" class="secondary" data-footprint data-msg="footprint"></button><p><small data-msg="reminder"></small></p></section>
 
 <section class="about"><small>ABOUT CHANCECRAFT</small><h2 data-msg="about"></h2><p data-msg="brandCopy"></p><p data-msg="aboutCopy"></p></section>
 <footer>CHANCECRAFT · <span data-msg="title"></span><br><span data-msg="independent"></span><br><a href="https://www.instagram.com/chancecraft.studio/" target="_blank" rel="noopener noreferrer">Instagram · @chancecraft.studio</a></footer>
