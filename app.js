@@ -40,10 +40,15 @@
   let stationsById = new Map();
   let stationsByName = new Map();
 
+  // Device history uses the original storage key so existing journeys remain available.
+  const journeyStore = {
+    read() { return JSON.parse(localStorage.getItem('lost-kh-v1') || '[]'); },
+    write(items) { localStorage.setItem('lost-kh-v1', JSON.stringify(items)); }
+  };
   try {
     const saved = localStorage.getItem('chancecraft-lang');
     if (languages.includes(saved)) lang = saved;
-    const items = JSON.parse(localStorage.getItem('lost-kh-v1') || '[]');
+    const items = journeyStore.read();
     if (Array.isArray(items)) {
       visits = items.filter(v => v && typeof v.name === 'string' && typeof v.type === 'string');
     }
@@ -169,7 +174,7 @@
     showSelection();
   };
   function saveVisits() {
-    try { localStorage.setItem('lost-kh-v1', JSON.stringify(visits)); } catch { alert(t('saveFailed')); }
+    try { journeyStore.write(visits); } catch { alert(t('saveFailed')); }
     renderHistory();
     refresh();
   }
@@ -183,18 +188,16 @@
     }
     saveVisits();
   };
-  async function share(text) {
-    try {
-      if (navigator.share) { await navigator.share({text}); return; }
-      await navigator.clipboard.writeText(text);
-      el('status').textContent = t('copied');
-    } catch (error) {
-      if (error.name !== 'AbortError') prompt(t('copy'), text);
-    }
-  }
-  el('share').onclick = () => selected && share(t('trip') + ' · ' + displayName(selected) +
-    ' (' + t(selected.type) + ')\n#偶然製造 #LostInMyHometown\nhttps://chancecraft.github.io/');
-  el('invite').onclick = () => share(t('join') + '\nhttps://chancecraft.github.io/');
+  const drawer = el('drawer');
+  el('openMenu').onclick = () => drawer.showModal();
+  drawer.onclick = event => {
+    if (event.target === drawer && event.clientX > drawer.getBoundingClientRect().right) drawer.close();
+  };
+  el('share').onclick = () => {
+    el('useStop').click();
+    el('studioShare').click();
+    el('studio').scrollIntoView();
+  };
   el('export').onclick = () => {
     const link = document.createElement('a');
     const url = URL.createObjectURL(new Blob([visits.map(historyText).join('\n')], {type:'text/plain;charset=utf-8'}));

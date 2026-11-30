@@ -1,5 +1,12 @@
 // Interface strings in Traditional Chinese, English, Japanese and Korean.
 const strings = {
+  "menu": ["選單","Menu","メニュー","메뉴"],
+  "closeMenu": ["關閉","Close","閉じる","닫기"],
+  "deviceProfile": ["目前使用此裝置的探索紀錄","Using this device’s journey history","この端末の訪問記録を使用中","이 기기의 방문 기록을 사용 중입니다"],
+  "socialHint": ["先下載作品、複製文案，再選平台。發文時附上照片並貼上文案。","Save the image and copy the caption, then choose a platform. Attach the image when posting.","作品を保存し、文章をコピーして投稿先を選んでください。投稿時に写真を添付します。","사진을 저장하고 문구를 복사한 뒤 플랫폼을 선택하세요. 게시할 때 사진을 첨부하세요."],
+  "systemShare": ["其他分享方式","Other sharing options","その他の共有方法","기타 공유 방법"],
+  "photoShare": ["前往製造所分享","Share in the studio","スタジオで共有","스튜디오에서 공유"],
+  "captionLabel": ["活動分享文案","Project caption","企画のシェア文","프로젝트 공유 문구"],
   "tag": ["刻意出發，偶然遇見。", "Set out with intention. Discover by chance.", "刻意に出かけ、偶然に出会う。", "떠나고, 우연히 만나다."],
   "title": ["迷路在高雄", "Lost in Kaohsiung", "高雄で迷子になる", "가오슝에서 길을 잃다"],
   "sub": ["不必遠行，也能抵達陌生的地方。", "Discover unfamiliar places close to home.", "遠くへ行かなくても、知らない場所に出会える。", "멀리 가지 않아도 낯선 곳을 만날 수 있어요."],

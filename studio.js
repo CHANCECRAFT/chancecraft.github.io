@@ -1,9 +1,9 @@
 (()=>{"use strict";
 const words=[
-["偶然製造所","選擇照片","重新抽取模板","下載作品","分享作品","複製文案","照片僅在本機處理","刻意出發，偶然遇見。","留白攝影集","底片紀錄","城市明信片","城市雜誌","日常詩集","探索紀念票","無法讀取照片","請先選擇照片"],
-["CHANCECRAFT STUDIO","Choose photo","Shuffle template","Download","Share","Copy caption","Photos stay on your device","Set out with intention. Discover by chance.","Gallery","Film frame","Postcard","Editorial","Poetry","Journey ticket","Cannot read photo","Choose a photo first"],
-["偶然製造スタジオ","写真を選ぶ","テンプレートを変更","保存","共有","文章をコピー","写真は端末内で処理します","出かけよう、偶然に出会うために。","写真集","フィルム","絵葉書","雑誌","詩集","旅の記念券","写真を読み込めません","写真を選んでください"],
-["CHANCECRAFT 스튜디오","사진 선택","템플릿 변경","다운로드","공유","문구 복사","사진은 기기에서만 처리됩니다","떠나고, 우연히 만나다.","사진집","필름","엽서","잡지","시집","여행 기념표","사진을 읽을 수 없습니다","사진을 선택하세요"]];
+["偶然製造所","選擇照片","重新抽取模板","下載作品","分享作品","複製文案","照片僅在本機處理","刻意出發，偶然遇見。","街頭大字報","午夜霓虹","城市書脊","雙頁手記","色塊特刊","銀鹽畫刊","無法讀取照片","請先選擇照片"],
+["CHANCECRAFT STUDIO","Choose photo","Shuffle template","Download","Share","Copy caption","Photos stay on your device","Set out with intention. Discover by chance.","Street Press","After Hours","City Spine","Field Notes","Color Issue","Silver Print","Cannot read photo","Choose a photo first"],
+["偶然製造スタジオ","写真を選ぶ","テンプレートを変更","保存","共有","文章をコピー","写真は端末内で処理します","出かけよう、偶然に出会うために。","街角ポスター","夜のネオン","街の背表紙","街歩きノート","カラー特集","銀塩画報","写真を読み込めません","写真を選んでください"],
+["CHANCECRAFT 스튜디오","사진 선택","템플릿 변경","다운로드","공유","문구 복사","사진은 기기에서만 처리됩니다","떠나고, 우연히 만나다.","거리 포스터","한밤의 네온","도시의 책등","산책 노트","컬러 특집","은염 화보","사진을 읽을 수 없습니다","사진을 선택하세요"]];
 const extra = [
   ['站點／日期（選填）','填入抽中的站名','尺寸','格式','已複製文案','已下載作品，可貼上分享文案。','無法匯出照片'],
   ['Stop / date (optional)','Use drawn stop','Size','Format','Caption copied','Image downloaded. Paste the caption to share.','Could not export image'],
@@ -24,22 +24,31 @@ section.innerHTML = `
   <label><span id="formatLabel"></span> <select id="studioFormat"><option>JPEG</option><option>PNG</option></select></label></p>
   <canvas id="studioCanvas" width="1080" height="1350" style="width:100%;height:auto" hidden></canvas>
   <p id="studioStatus" role="status"></p><button id="studioShuffle"></button><button id="studioDownload"></button>
-  <button id="studioShare" class="secondary"></button><button id="studioCopy" class="secondary"></button>`;
+  <button id="studioShare" aria-controls="socialPanel" aria-expanded="false"></button>
+  <div id="socialPanel" hidden>
+    <nav class="social-platforms">
+      <a id="sendIG" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a>
+      <a id="sendX" target="_blank" rel="noopener noreferrer">X</a>
+      <a id="sendThreads" target="_blank" rel="noopener noreferrer">Threads</a>
+      <a id="sendFB" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Facebook</a>
+    </nav>
+    <p id="socialHint"></p><label id="captionLabel" for="captionPreview"></label>
+    <textarea id="captionPreview" readonly></textarea><button id="studioCopy" class="secondary"></button>
+    <button id="systemShare" class="secondary"></button>
+  </div>`;
 document.querySelector('main').insertBefore(section,document.querySelector('.about'));
 const q = id => document.getElementById(id);
 const canvas = q('studioCanvas'), ctx = canvas.getContext('2d');
 const logo = new Image();
 let photo, style = 0, lang = 0, sequence = 0;
 let useSelectedName = false;
-const palette = [['#f6f3ec','#2d302c'],['#242522','#eee8dc'],['#efe4d0','#594534'],
-  ['#f8f7f1','#202722'],['#e7e8df','#354037'],['#eee9d9','#333933']];
-
-function label(text, x, y, size, width, serif = false) {
-  ctx.font = size + 'px ' + (serif ? 'Georgia, serif' : 'system-ui, sans-serif');
-  ctx.fillText(text, x, y, width);
-}
-function rule(x, y, x2, y2, dash = []) {
-  ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x2,y2); ctx.stroke(); ctx.setLineDash([]);
+const palette = [
+  ['#f04727','#171511'], ['#161324','#dcff4d'], ['#f0eadf','#193a6c'],
+  ['#e8e3d7','#342e26'], ['#2934a6','#ffd0b5'], ['#faf9f6','#242321']
+];
+function type(text, x, y, font, limit) {
+  ctx.font = font;
+  ctx.fillText(text, x, y, limit);
 }
 function imageBox(x, y, w, h) {
   const scale = Math.min(w/photo.naturalWidth, h/photo.naturalHeight);
@@ -47,6 +56,7 @@ function imageBox(x, y, w, h) {
   ctx.drawImage(photo, x + (w-width)/2, y + (h-height)/2, width, height);
 }
 function render() {
+  updateCaption();
   if (!photo) return;
   const w = 1080, h = Number(q('studioRatio').value), t = words[lang], note = q('studioNote').value.trim();
   const [bg, ink] = palette[style];
@@ -54,36 +64,55 @@ function render() {
   if (canvas.height !== h) canvas.height = h;
   canvas.hidden = false;
   ctx.fillStyle = bg; ctx.fillRect(0,0,w,h); ctx.fillStyle = ctx.strokeStyle = ink; ctx.lineWidth = 2;
-  const title = t[8+style], tagline = t[7];
+  const title = t[8 + style];
+  const location = note || strings.title[lang];
+  const bold = size => '900 ' + size + 'px system-ui,sans-serif';
+  const serif = size => 'italic ' + size + 'px Georgia,serif';
+  const mono = size => size + 'px monospace';
   if (style === 0) {
-    label(title,80,100,48,920,true); imageBox(110,150,860,h-425);
-    rule(80,h-225,1000,h-225); label(tagline,80,h-158,36,920,true); label(note,80,h-108,26,920);
+    type('CHANCE', 36, 147, bold(170), 1008);
+    type('CRAFT', 36, 289, bold(170), 1008);
+    imageBox(36, 318, 1008, h-497);
+    type(location, 36, h-89, bold(58), 1008);
   } else if (style === 1) {
-    for (let x=32; x<w-20; x+=66) {
-      ctx.fillRect(x,42,32,24); ctx.fillRect(x,h-161,32,24);
-    }
-    imageBox(45,105,990,h-440); label(title,48,h-270,41,940);
-    label([tagline,note].filter(Boolean).join('  /  '),48,h-207,26,990);
+    imageBox(0, 0, w, h-128);
+    ctx.fillStyle = '#161324';
+    ctx.fillRect(0, h-243, w, 243);
+    ctx.fillStyle = ink;
+    type('After Hours', 38, h-120, serif(136), 1004);
+    type(location, 48, h-70, mono(30), 980);
   } else if (style === 2) {
-    imageBox(48,55,984,h-445); rule(50,h-350,1030,h-350);
-    rule(580,h-310,580,h-98); label(title,62,h-266,43,490,true);
-    label(tagline,62,h-205,28,485,true); label(note,620,h-212,26,388);
-    for (const offset of [185,145]) rule(620,h-offset,1008,h-offset);
+    ctx.fillStyle = ink;
+    ctx.fillRect(0,0,178,h);
+    ctx.save(); ctx.translate(132,h-42); ctx.rotate(-Math.PI/2);
+    ctx.fillStyle = bg; type('CITY WALK',0,0,bold(153),h-90); ctx.restore();
+    imageBox(200,40,850,h-214);
+    ctx.fillStyle = ink;
+    type(location,210,h-97,serif(63),825);
   } else if (style === 3) {
-    label('CHANCECRAFT',48,125,104,980,true); rule(48,151,1032,151);
-    label(title,52,208,32,975); imageBox(48,250,984,h-494);
-    label(tagline,50,h-174,43,975,true); label(note,52,h-110,26,970);
+    type('Field Notes',42,124,serif(111),920);
+    ctx.fillRect(44,150,992,2);
+    const top = 182, ph = h-418;
+    ctx.save(); ctx.translate(540,top+ph/2); ctx.rotate(-0.032);
+    ctx.shadowColor='#342e2640'; ctx.shadowBlur=18;
+    ctx.fillStyle='#fffefa'; ctx.fillRect(-475,-ph/2,950,ph);
+    ctx.shadowBlur=0; imageBox(-453,-ph/2+22,906,ph-44); ctx.restore();
+    type(location,52,h-110,serif(52),976);
   } else if (style === 4) {
-    imageBox(72,68,820,h-436); ctx.save(); ctx.translate(997,86); ctx.rotate(Math.PI/2);
-    label(title,0,0,38,h-420,true); ctx.restore();
-    rule(76,h-300,170,h-300); label(tagline,75,h-223,44,920,true); label(note,78,h-154,29,918);
+    ctx.fillStyle=ink; ctx.fillRect(w*.59,0,w*.41,h);
+    ctx.fillStyle='#fff1df'; type('COLOR',36,162,bold(186),1008);
+    imageBox(32,200,1016,h-405);
+    ctx.fillStyle='#17152b'; ctx.fillRect(32,h-175,1016,94);
+    ctx.fillStyle='#fff1df'; type(location,52,h-110,bold(50),966);
   } else {
-    ctx.strokeRect(42,40,w-84,h-130);
-    label(title,76,124,54,928,true); rule(42,172,w-42,172,[15,12]);
-    imageBox(77,212,926,h-565); rule(42,h-313,w-42,h-313,[15,12]);
-    label(tagline,75,h-232,39,910,true); label(note,75,h-162,28,910);
+    type('SILVER PRINT',48,87,'57px Georgia,serif',985);
+    ctx.fillRect(48,110,984,2);
+    imageBox(88,158,904,h-430);
+    type(location,48,h-152,'68px Georgia,serif',984);
+    type(t[7],50,h-94,serif(30),976);
   }
-  label('chancecraft.github.io',58,h-33,24,690);
+  ctx.fillStyle = style === 2 ? '#193a6c' : ink;
+  type('chancecraft.github.io',style === 2 ? 210 : 48,h-30,mono(22),670);
   if (logo.complete && logo.naturalWidth) {
     const scale = Math.min(148/logo.naturalWidth,55/logo.naturalHeight);
     const lw = logo.naturalWidth*scale, lh = logo.naturalHeight*scale;
@@ -101,10 +130,11 @@ function translate() {
   ['studioNoteLabel','useStop','ratioLabel','formatLabel'].forEach((id,i) => { q(id).textContent = e[i]; });
   if (useSelectedName) q('studioNote').value = window.chancecraftSelection();
   if (!photo) q('studioStatus').textContent = '';
+  for (const id of ['systemShare','socialHint','captionLabel']) q(id).textContent = strings[id][lang];
   render();
 }
 function updateControls() {
-  for (const id of ['studioShuffle','studioDownload','studioShare']) q(id).disabled = !photo;
+  for (const id of ['studioShuffle','studioDownload','systemShare']) q(id).disabled = !photo;
   q('useStop').disabled = !window.chancecraftSelection();
 }
 new MutationObserver(() => { translate(); updateControls(); }).observe(document.documentElement,
@@ -130,8 +160,15 @@ q('studioNote').oninput = () => { useSelectedName = false; render(); };
 q('studioRatio').onchange = render;
 q('studioShuffle').onclick = () => { style = (style + 1 + Math.floor(Math.random()*5)) % 6; render(); };
 function caption() {
-  return [words[lang][7],q('studioNote').value.trim(),'#CHANCECRAFT #LostInMyHometown','https://chancecraft.github.io/']
+  return [strings.join[lang], q('studioNote').value.trim(), 'IG @chancecraft.studio',
+    '#偶然製造 #迷路在高雄 #CHANCECRAFT #LostInMyHometown','https://chancecraft.github.io/']
     .filter(Boolean).join('\n');
+}
+function updateCaption() {
+  const text = caption();
+  q('captionPreview').value = text;
+  q('sendX').href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
+  q('sendThreads').href = 'https://www.threads.com/intent/post?text=' + encodeURIComponent(text);
 }
 function blob() {
   const type = q('studioFormat').value === 'PNG' ? 'image/png' : 'image/jpeg';
@@ -150,7 +187,17 @@ q('studioCopy').onclick = copyCaption;
 q('studioDownload').onclick = async () => {
   try { download(await blob()); } catch { q('studioStatus').textContent = extra[lang][6]; }
 };
-q('studioShare').onclick = async () => {
+function openSocial() {
+  q('socialPanel').hidden = false;
+  q('studioShare').setAttribute('aria-expanded','true');
+  updateCaption();
+  q('sendIG').focus();
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(caption()).then(() => {
+    q('studioStatus').textContent = extra[lang][4];
+  }).catch(() => { /* Caption remains visible for manual copying. */ });
+}
+q('studioShare').onclick = openSocial;
+q('systemShare').onclick = async () => {
   let b;
   try {
     b = await blob();

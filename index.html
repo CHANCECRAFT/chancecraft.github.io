@@ -69,8 +69,27 @@ html { scroll-padding-top: 70px; }
 .history-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #dedad1; }
 .history-row button { width: auto; flex: none; margin: 0; padding: 8px 12px; font-size: .9rem; }
 @media (max-height: 460px) { .cover-copy { bottom: 2%; } .cover-copy p { max-width: 70ch; } }
+#openMenu { position: fixed; top: 8px; left: max(12px, calc((100vw - 640px)/2)); width: auto; margin: 0; padding: 8px 12px; background: #fbfaf8; color: #242422; border: 1px solid #dcd8cf; font-size: 14px; }
+#drawer { position: fixed; inset: 0 auto 0 0; margin: 0; height: 100%; max-height: 100%; width: min(390px,94vw); max-width: 100%; border: 0; padding: 20px; background: #fffefa; color: #242422; overflow-y: auto; }
+#drawer::backdrop { background: #16191580; }
+#drawer form { float: right; }
+#drawer form button { width: auto; margin: 0; }
+#drawer details { clear: both; border-top: 1px solid #dcd8cf; padding: 12px 0; }
+#drawer summary { font-weight: 600; padding-block: 5px; }
+#socialPanel[hidden] { display: none; }
+#socialPanel { margin-top: 18px; padding: 16px; background: #f4f2ec; }
+.social-platforms { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.social-platforms a { padding: 10px 4px; text-align: center; border: 1px solid #aca99e; color: #242422; }
+#captionPreview { width: 100%; min-height: 9em; font: inherit; font-size: .92rem; padding: 10px; }
 </style></head><body>
-<div class="brand"><div class="brand-mark"><img src="brand.jpg" width="1536" height="1024" alt="偶然製造 CHANCECRAFT"></div><select id="languagePicker" aria-label="Language"><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select>
+<dialog id="drawer" aria-labelledby="drawerTitle">
+<form method="dialog"><button class="secondary" id="closeMenu" data-msg="closeMenu"></button></form>
+<h2 id="drawerTitle" data-msg="menu"></h2>
+<p class="muted" data-msg="deviceProfile"></p>
+<details id="journeys"><summary data-msg="history"></summary><div id="history"></div><button class="secondary" id="export" data-msg="export"></button><small data-msg="private"></small></details>
+<details><summary data-msg="scope"></summary><p data-msg="pass"></p><p data-msg="busScope"></p><p id="asOf"></p><div id="coverage"></div><p><span data-msg="dataBy"></span> · <a href="https://tdx.transportdata.tw/">TDX</a> · <a href="https://web.i-pass.com.tw/Page/SouthRegion">iPASS</a> · <a href="https://ibusplus.tbkc.gov.tw/routeSearch" data-msg="cityOrg"></a> · <a href="https://www.krtc.com.tw/Guide/guide_map" data-msg="krtc"></a> · <a href="https://tip.railway.gov.tw/tra-tip-web/tip/tip00C/tipC21/view?proCode=8ae4cac3889508e701889af6ea7904e7&amp;subCode=8ae4cac3889508e701889af88e7804fa" data-msg="railOrg"></a></p></details>
+</dialog>
+<div class="brand"><button id="openMenu" aria-haspopup="dialog" aria-controls="drawer"><span aria-hidden="true">☰</span> <span data-msg="menu"></span></button><div class="brand-mark"><img src="brand.jpg" width="1536" height="1024" alt="偶然製造 CHANCECRAFT"></div><select id="languagePicker" aria-label="Language"><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select>
 <div class="cover-copy">
   <p data-msg="howTo">在高雄隨機抽一站，搭車到站後，散步、拍照，看看會遇見什麼。</p>
   <a href="#drawSection"><span data-msg="begin">下滑開始抽站</span> <span aria-hidden="true">↓</span></a>
@@ -86,11 +105,9 @@ html { scroll-padding-top: 70px; }
 </fieldset><p id="status" role="status"></p><noscript>抽籤需要 JavaScript。</noscript>
 <label><input type="checkbox" id="exclude" checked> <span data-msg="exclude"></span></label><p class="muted" id="count"></p>
 <div id="result" aria-live="polite"><div id="type"></div><div id="station"></div><p id="services" hidden></p><button id="visit" hidden></button></div>
-<button id="draw" disabled data-msg="draw"></button><div id="actions" hidden><a class="action secondary" id="map" target="_blank" rel="noopener noreferrer" data-msg="map"></a><button class="secondary" id="share" data-msg="share"></button></div>
+<button id="draw" disabled data-msg="draw"></button><div id="actions" hidden><a class="action secondary" id="map" target="_blank" rel="noopener noreferrer" data-msg="map"></a><button class="secondary" id="share" data-msg="photoShare"></button></div>
 <p><small data-msg="reminder"></small></p></section>
-<section><h2 data-msg="history"></h2><div id="history"></div><button class="secondary" id="export" data-msg="export"></button><small data-msg="private"></small></section>
-<section><h2 data-msg="together"></h2><p data-msg="join"></p><p>#偶然製造 #迷路在高雄 #LostInMyHometown</p><button class="secondary" id="invite" data-msg="invite"></button></section>
-<section><details><summary data-msg="scope"></summary><p data-msg="pass"></p><p data-msg="busScope"></p><p id="asOf"></p><div id="coverage"></div><p><span data-msg="dataBy"></span> · <a href="https://tdx.transportdata.tw/">TDX</a> · <a href="https://web.i-pass.com.tw/Page/SouthRegion">iPASS</a> · <a href="https://ibusplus.tbkc.gov.tw/routeSearch" data-msg="cityOrg"></a> · <a href="https://www.krtc.com.tw/Guide/guide_map" data-msg="krtc"></a> · <a href="https://tip.railway.gov.tw/tra-tip-web/tip/tip00C/tipC21/view?proCode=8ae4cac3889508e701889af6ea7904e7&amp;subCode=8ae4cac3889508e701889af88e7804fa" data-msg="railOrg"></a></p></details></section>
+
 <section class="about"><small>ABOUT CHANCECRAFT</small><h2 data-msg="about"></h2><p data-msg="brandCopy"></p><p data-msg="aboutCopy"></p></section>
 <footer>CHANCECRAFT · <span data-msg="title"></span><br><span data-msg="independent"></span><br><a href="https://www.instagram.com/chancecraft.studio/" target="_blank" rel="noopener noreferrer">Instagram · @chancecraft.studio</a></footer>
 </main><script src="i18n.js"></script><script src="app.js"></script><script src="studio.js"></script></body></html>
