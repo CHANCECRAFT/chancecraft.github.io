@@ -1,0 +1,20 @@
+name: KCG free data acquisition
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop/v3-transport-data]
+    paths: ['.github/workflows/kcg-open-data.yml']
+permissions:
+  contents: read
+jobs:
+  retrieve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/fetch_kcg_open_data.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kcg-review-data
+          path: review-data/
