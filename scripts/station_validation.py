@@ -14,6 +14,9 @@ def normalize(rows):
             raise ValueError("invalid regional coordinates")
         key = mode + ":" + sid.strip()
         item = dict(id=key,type=mode,name=name.strip(),lat=lat,lon=lon,evidence=r["evidence"])
+        names = r.get("names", {})
+        if isinstance(names, dict):
+            item["names"] = {k: v.strip() for k,v in names.items() if k in ("Zh_tw","En","Ja","Ko") and isinstance(v,str) and v.strip()}
         if key in out and out[key] != item:
             raise ValueError("conflicting station identity")
         out[key] = item
