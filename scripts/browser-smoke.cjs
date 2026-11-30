@@ -1,11 +1,11 @@
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
 (async()=>{
  const server=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1'],{stdio:'ignore'});
  let browser;
  try{
-  browser=await chromium.launch({headless:true});
+  browser=await (process.env.BROWSER==='webkit'?webkit:chromium).launch({headless:true});
   const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/data/stations.json',r=>r.fulfill({json:{schemaVersion:1,stations:[{id:'捷運:fixture',type:'捷運',name:'測試站',lat:22.6,lon:120.3,evidence:'test fixture'}]}}));
