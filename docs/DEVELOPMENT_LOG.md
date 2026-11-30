@@ -52,3 +52,8 @@
 - 八類前端 2001d2c2b73fb55be7cf9f238c694d2fecfb579b：讀取 data/stations.json，缺檔停用抽籤，不使用示範資料。
 - 多語言 e2cdfe7a6f52a6b245e631660bb3ccd856c89baa；攝影選填與分享備援 a9837998e9cf6eca458d4ad4d342554f7c3fe875。
 - 未確認結算額度，本輪無 TDX 完整下載；正式站點 JSON 尚缺，未完成瀏覽器驗收，禁止合併正式版。每日自動更新依使用者指示暫緩。
+
+
+## 瀏覽器驗收
+- CI 新增 Chromium Playwright f09fc96ec4f11d8da223ec90b0a630fc1238a7a6；測試 020afc8655a1eb9962c9223d715dcaab1bf5e838。
+- 390×844 viewport，攔截站點資料以測試 fixture 驗證抽籤、紀錄、四語、圖片尺寸與 JPEG 下載。非真實 iPhone Safari 驗收，不代表正式站點已核實。無 TDX 請求。
