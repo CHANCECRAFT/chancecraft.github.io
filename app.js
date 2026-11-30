@@ -40,20 +40,10 @@
   let stationsById = new Map();
   let stationsByName = new Map();
 
-  // Device history uses the original storage key so existing journeys remain available.
-  const journeyStore = {
-    read() { return JSON.parse(localStorage.getItem('lost-kh-v1') || '[]'); },
-    write(items) { localStorage.setItem('lost-kh-v1', JSON.stringify(items)); }
-  };
-  try {
-    const saved = localStorage.getItem('chancecraft-lang');
-    if (languages.includes(saved)) lang = saved;
-    const items = journeyStore.read();
-    if (Array.isArray(items)) {
-      visits = items.filter(v => v && typeof v.name === 'string' && typeof v.type === 'string');
-    }
-  } catch { /* The draw also works with browser storage disabled. */ }
-
+  let pendingVisit=null, journalReady=false;
+  try { const saved=localStorage.getItem('chancecraft-lang'); if (languages.includes(saved)) lang=saved; } catch {}
+  const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('chancecraft-journal') : null;
+  if (channel) channel.onmessage = () => { if (journalReady) reloadVisits().catch(reportError); };
   const t = key => strings[key]?.[languages.indexOf(lang)] || key;
   function displayName(station) {
     const names = station.names || {};
@@ -93,11 +83,13 @@
     el('services').hidden = !selected?.routes?.length;
     el('services').textContent = selected?.routes ? t('services') + ' · ' + selected.routes.join(' / ') : '';
     el('visit').hidden = !selected;
+    el('again').hidden = !selected || !visitedIds().has(selected.id);
     if (selected) {
       el('map').href = 'https://www.google.com/maps/search/?api=1&query=' +
         encodeURIComponent(selected.lat + ',' + selected.lon);
       const visited = visitedIds().has(selected.id);
-      el('visit').dataset.visited = String(visited);
+      el('visit').disabled = !journalReady;
+      el('visit').dataset.visited = String(Boolean(visited));
       el('visit').textContent = t(visited ? 'undoVisit' : 'visit');
     }
   }
@@ -108,28 +100,51 @@
     showSelection();
   }
   function historyText(visit) {
-    return [visit.date, t(visit.type), displayName(resolveVisit(visit))].join(' ｜ ');
+    const time=visit.order>0 ? ' '+new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Taipei',hourCycle:'h23'}).format(visit.order) : '';
+    return [visit.date+time, t(visit.type), displayName(resolveVisit(visit))].join(' ｜ ');
   }
+  function coordinates(v) {
+    if (Number.isFinite(v.lat) && Number.isFinite(v.lon)) return v;
+    return resolveVisit(v);
+  }
+  let thumbs = [];
   function renderHistory() {
+    thumbs.forEach(URL.revokeObjectURL); thumbs = [];
+    el('mapTrip').disabled=!visits.some(v=>Number.isFinite(coordinates(v).lat));
+    el('export').disabled = !journalReady || !visits.length;
+    el('restore').disabled = !journalReady;
     el('history').replaceChildren();
-    if (!visits.length) el('history').textContent = t('empty');
-    for (const v of visits) {
+    const shown = [...visits].reverse();
+    if (!shown.length) el('history').textContent = t('empty');
+    for (const [index,v] of shown.entries()) {
       const line = document.createElement('p');
-      line.textContent = historyText(v);
+      line.textContent = ((shown.length-index)+'. ') + historyText(v);
+      const pos = coordinates(v), map = document.createElement('a');
+      const query = Number.isFinite(pos.lat) && Number.isFinite(pos.lon) ? pos.lat+','+pos.lon : v.name+' 高雄';
+      map.href = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query);
+      map.target='_blank'; map.rel='noopener'; map.textContent=t('map');
+      line.append(document.createElement('br'),map);
       const row = document.createElement('div');
       row.className = 'history-row';
       const remove = document.createElement('button');
       remove.className = 'secondary';
       remove.textContent = t('removeVisit');
       remove.setAttribute('aria-label', t('removeVisit') + ' · ' + historyText(v));
-      remove.onclick = () => {
-        const index = visits.indexOf(v);
-        visits = visits.filter(item => item !== v);
-        saveVisits();
-        const remaining = el('history').querySelectorAll('button');
-        (remaining[Math.min(index, remaining.length - 1)] || el('export')).focus();
+      remove.onclick=()=>removeVisit(v);
+      row.append(line,remove);
+      const album=document.createElement('details'), summary=document.createElement('summary');
+      summary.textContent=t('photos')+' ('+(v.photos || []).length+')';
+      const gallery=document.createElement('div'); gallery.className='photo-grid';
+      album.ontoggle=()=>{
+        if (!album.open || gallery.childElementCount) return;
+        for (const [n,p] of (v.photos || []).entries()) {
+          const img=new Image(), link=document.createElement('a');
+          img.src=URL.createObjectURL(p.blob); thumbs.push(img.src); img.loading='lazy'; img.alt=v.name+' '+(n+1);
+          link.href=img.src; link.target='_blank'; link.rel='noopener'; link.append(img); gallery.append(link);
+        }
       };
-      row.append(line, remove);
+      const add=document.createElement('button'); add.className='secondary'; add.textContent=t('addPhotos');
+      add.onclick=()=>pickPhotos({key:v.key}); album.append(summary,gallery,add); row.append(album);
       el('history').append(row);
     }
   }
@@ -173,20 +188,42 @@
     selected = pick(candidates);
     showSelection();
   };
-  function saveVisits() {
-    try { journeyStore.write(visits); } catch { alert(t('saveFailed')); }
-    renderHistory();
-    refresh();
+  function reportError(error) { console.error('Journal operation failed:',error?.name,error?.message); el('journalStatus').textContent=t('journalError'); alert(t('journalError')); }
+  async function reloadVisits() { visits=await journal.read(); renderHistory(); refresh(); }
+  async function edit(operation) {
+    try { await operation(); await reloadVisits(); channel?.postMessage('changed'); } catch (err) { reportError(err); }
   }
-  el('visit').onclick = () => {
-    if (!selected) return;
-    if (visitedIds().has(selected.id)) {
-      visits = visits.filter(v => resolveVisit(v).id !== selected.id);
-    } else {
-      const date = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Taipei'}).format(new Date());
-      visits.unshift({id:selected.id, type:selected.type, name:selected.name, names:selected.names, date});
-    }
-    saveVisits();
+  function removeVisit(v) {
+    if (!v.photos?.length || confirm(t('confirmRemove'))) edit(()=>journal.remove([v.key]));
+  }
+  function download(blob,name) {
+    const link=document.createElement('a'), url=URL.createObjectURL(blob);
+    link.href=url; link.download=name; link.click(); setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  function pickPhotos(target) {
+    pendingVisit=target; el('visitPhoto').value=''; el('visitPhoto').click();
+  }
+  el('visit').onclick=()=>{
+    if (!selected || !journalReady) return;
+    const prior=visits.filter(v=>resolveVisit(v).id===selected.id).pop();
+    if (prior) removeVisit(prior); else pickPhotos({station:selected});
+  };
+  el('again').onclick=()=>{ if(selected && journalReady) pickPhotos({station:selected}); };
+  el('visitPhoto').onchange=async e=>{
+    const files=Array.from(e.target.files), target=pendingVisit, now=Date.now();
+    if (!files.length || !target) return;
+    pendingVisit=null;
+    await edit(async()=>{
+      const photos=[];
+      for (const file of files) photos.push({id:crypto.randomUUID(),blob:await journal.photograph(file)});
+      if (target.key) await journal.append(target.key,photos);
+      else {
+        const s=target.station,date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(now);
+        await journal.add({key:crypto.randomUUID(),id:s.id,type:s.type,name:s.name,names:s.names || {},
+          lat:s.lat,lon:s.lon,date,order:now,photos});
+      }
+      navigator.storage?.persist?.().catch(()=>{});
+    });
   };
   const drawer = el('drawer');
   el('openMenu').onclick = () => drawer.showModal();
@@ -198,14 +235,39 @@
     el('studioShare').click();
     el('studio').scrollIntoView();
   };
-  el('export').onclick = () => {
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(new Blob([visits.map(historyText).join('\n')], {type:'text/plain;charset=utf-8'}));
-    link.href = url; link.download = 'lost-in-kaohsiung.txt'; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  el('export').onclick=async()=>{
+    try { const rows=await journal.read(); download(await journal.archive(rows,historyText,makeMap(rows)),'chancecraft-journeys.zip'); }
+    catch (err) { reportError(err); }
   };
+  el('restore').onclick=()=>{ el('journalStatus').textContent=''; el('backupFile').value=''; el('backupFile').click(); };
+  el('backupFile').onchange=async e=>{
+    const file=e.target.files[0]; if (!file) return;
+    await edit(async()=>{ await journal.restore(file);
+      el('journalStatus').textContent=t('restored');
+    });
+  };
+  function makeMap(rows) {
+    const xml=s=>String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
+    const parts=[], segments=[]; let segment=[];
+    rows.forEach((v,i)=>{
+      const p=coordinates(v);
+      if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon)) { segments.push(segment); segment=[]; return; }
+      const coord=p.lon+','+p.lat+',0'; segment.push(coord);
+      parts.push('<Placemark><name>'+xml((i+1)+'. '+v.name)+'</name><description>'+xml(historyText(v))+'</description><Point><coordinates>'+coord+'</coordinates></Point></Placemark>');
+    });
+    segments.push(segment);
+    for (const line of segments) if (line.length>1) parts.push('<Placemark><name>'+xml(t('history'))+'</name><LineString><coordinates>'+line.join(' ')+'</coordinates></LineString></Placemark>');
+    const kml='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>'+xml(t('history'))+'</name>'+parts.join('')+'</Document></kml>';
+    return kml;
+  }
+  el('mapTrip').onclick=()=>download(new Blob([makeMap(visits)],{type:'application/vnd.google-earth.kml+xml'}),'chancecraft-footsteps.kml');
 
   window.chancecraftSelection = () => selected ? displayName(selected) : '';
+  async function openJournal() {
+    try {
+      await journal.open(resolveVisit); visits=await journal.read(); journalReady=true;
+    } catch { el('journalStatus').textContent=t('journalError'); }
+  }
   translate();
   fetch('data/stations.json').then(async response => {
     if (!response.ok) throw Error('Missing snapshot');
@@ -224,8 +286,10 @@
       counts[s.type]++;
     }
     if (modes.some(mode => counts[mode] !== d.counts[mode])) throw Error('Station count mismatch');
-    dataset = d; stationsById = byId; stationsByName = byName; status = 'ready';
+    dataset = d; stationsById = byId; stationsByName = byName;
+    await openJournal();
+    status = 'ready';
     choices.forEach(c => { c.disabled = !counts[c.value]; c.checked = !c.disabled; });
     translate();
-  }).catch(() => { status = 'failed'; translate(); });
+  }).catch(async () => { status = 'failed'; await openJournal(); translate(); });
 })();
