@@ -36,3 +36,13 @@ jobs:
         with:
           name: bus-route-review
           path: review-data/bus-route-review.json
+
+      - run: |
+          python3 scripts/import_rail_candidates.py
+          python3 scripts/build_station_pool.py review-data/rail-candidates.json review-data/rail-pool.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rail-candidate-pool
+          path: |
+            review-data/rail-candidates.json
+            review-data/rail-pool.json
