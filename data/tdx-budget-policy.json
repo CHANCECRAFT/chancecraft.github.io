@@ -8,8 +8,13 @@
   "minimumRequestIntervalSeconds": 15,
   "maxRateLimitRetries": 1,
   "stopOnPersistent429": true,
-  "fullDownload": "only on verified source change and confirmed remaining budget",
+  "fullDownload": "manual development acquisition within conservative budget; no scheduled downloads",
   "retainLastVerifiedData": true,
   "usageBalance": "manual confirmation; delayed settlement",
-  "automaticFullDownloadEnabled": false
+  "automaticFullDownloadEnabled": false,
+  "manualDevelopmentDownloadEnabled": true,
+  "developmentRequestLimit": 100,
+  "developmentByteLimit": 50000000,
+  "estimatedPriorRequests": 14,
+  "priorUsageVerified": false
 }
