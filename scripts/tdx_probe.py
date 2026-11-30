@@ -1,5 +1,5 @@
 """Fetch TDX source records for review; never publish unverified candidates."""
-import argparse, json, os, urllib.request, urllib.parse, pathlib, tempfile
+import argparse, json, os, urllib.request, urllib.parse, urllib.error, time
 BASE = "https://tdx.transportdata.tw/api/basic/"
 TOKEN = "https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token"
 # Candidate paths: only city bus Stop has previously passed live authentication.
@@ -17,17 +17,33 @@ def request(url, data=None, headers=None):
 def token():
     data = urllib.parse.urlencode(dict(grant_type="client_credentials",client_id=os.environ["TDX_CLIENT_ID"],client_secret=os.environ["TDX_CLIENT_SECRET"])).encode()
     return request(TOKEN,data,{"Content-Type":"application/x-www-form-urlencoded"})["access_token"]
+def paced_request(url, headers):
+    for attempt in range(2):
+        time.sleep(15)
+        try:
+            return request(url, headers=headers)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429 or attempt:
+                raise
+            retry = exc.headers.get("Retry-After", "")
+            delay = int(retry) if retry.isdigit() else 65
+            if delay > 90:
+                raise
+            time.sleep(max(65, delay))
 def probe():
     headers = {"Authorization":"Bearer "+token()}
     result = {}
     for name,path in SOURCES.items():
         try:
-            rows = request(BASE+path+"?%24top=5&%24format=JSON",headers=headers)
+            rows = paced_request(BASE+path+"?%24top=5&%24format=JSON",headers)
             if not isinstance(rows,list) or not rows or not isinstance(rows[0],dict):
                 raise ValueError("unexpected response")
             result[name] = {"status":"ok","sample_count":len(rows),"fields":sorted(rows[0])}
         except Exception as exc:
             result[name] = {"status":"failed","error_type":type(exc).__name__,"http_status":getattr(exc,"code",None)}
+            if getattr(exc,"code",None)==429:
+                result[name]["retry_after_present"] = bool(exc.headers.get("Retry-After"))
+                break
     return result
 def main():
     parser=argparse.ArgumentParser()
