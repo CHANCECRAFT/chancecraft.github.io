@@ -1,0 +1,32 @@
+name: TDX offline review
+on:
+  push:
+    branches: [develop/v3-transport-data]
+    paths: ['.github/workflows/tdx-review-once.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tdx-review-data
+          run-id: 46331424051
+          github-token: ${{ github.token }}
+          path: review-data
+      - run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for p in sorted(Path('review-data').glob('*.json')):
+              d=json.loads(p.read_text())
+              if isinstance(d,list):
+                  print(p.name, len(d), json.dumps(d[0],ensure_ascii=False)[:3500])
+                  if p.stem in ('rail','metro','light_rail'):
+                      print('NAMES',json.dumps([r.get('StationName') for r in d],ensure_ascii=False))
+                  if p.stem=='city_routes':
+                      print('ROUTES',json.dumps([r.get('RouteName') for r in d],ensure_ascii=False))
+          PY
