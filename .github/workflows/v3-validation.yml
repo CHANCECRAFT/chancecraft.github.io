@@ -13,3 +13,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
+      - run: node --check studio.js
+      - run: node --check i18n.js
