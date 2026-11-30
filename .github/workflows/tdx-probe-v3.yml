@@ -1,0 +1,19 @@
+name: V3 TDX endpoint probe
+on:
+  push:
+    branches: [develop/v3-transport-data]
+    paths: ['.github/workflows/tdx-probe-v3.yml', 'scripts/tdx_probe.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe source schemas
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+        run: python3 scripts/tdx_probe.py --probe

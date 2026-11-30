@@ -1,0 +1,21 @@
+name: V3 station validation
+on:
+  push:
+    branches: [develop/v3-transport-data]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
+      - run: node --check studio.js
+      - run: node --check i18n.js
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/browser-smoke.cjs
+      - run: BROWSER=webkit node scripts/browser-smoke.cjs
