@@ -1,9 +1,50 @@
 (()=>{"use strict";
 const words=[
-["偶然製造所","選擇照片","重新抽取模板","下載作品","分享作品","複製文案","照片僅在本機處理","刻意出發，偶然遇見。","街頭大字報","午夜霓虹","城市書脊","雙頁手記","色塊特刊","銀鹽畫刊","無法讀取照片","請先選擇照片"],
-["CHANCECRAFT STUDIO","Choose photo","Shuffle template","Download","Share","Copy caption","Photos stay on your device","Set out with intention. Discover by chance.","Street Press","After Hours","City Spine","Field Notes","Color Issue","Silver Print","Cannot read photo","Choose a photo first"],
-["偶然製造スタジオ","写真を選ぶ","テンプレートを変更","保存","共有","文章をコピー","写真は端末内で処理します","出かけよう、偶然に出会うために。","街角ポスター","夜のネオン","街の背表紙","街歩きノート","カラー特集","銀塩画報","写真を読み込めません","写真を選んでください"],
-["CHANCECRAFT 스튜디오","사진 선택","템플릿 변경","다운로드","공유","문구 복사","사진은 기기에서만 처리됩니다","떠나고, 우연히 만나다.","거리 포스터","한밤의 네온","도시의 책등","산책 노트","컬러 특집","은염 화보","사진을 읽을 수 없습니다","사진을 선택하세요"]];
+  [
+    "偶然製造所",
+    "選擇照片",
+    "重新抽取模板",
+    "下載作品",
+    "分享作品",
+    "複製文案",
+    "照片僅在本機處理",
+    "刻意出發，偶然遇見。",
+    "無法讀取照片"
+  ],
+  [
+    "CHANCECRAFT STUDIO",
+    "Choose photo",
+    "Shuffle template",
+    "Download",
+    "Share",
+    "Copy caption",
+    "Photos stay on your device",
+    "Set out with intention. Discover by chance.",
+    "Cannot read photo"
+  ],
+  [
+    "偶然製造スタジオ",
+    "写真を選ぶ",
+    "テンプレートを変更",
+    "保存",
+    "共有",
+    "文章をコピー",
+    "写真は端末内で処理します",
+    "出かけよう、偶然に出会うために。",
+    "写真を読み込めません"
+  ],
+  [
+    "CHANCECRAFT 스튜디오",
+    "사진 선택",
+    "템플릿 변경",
+    "다운로드",
+    "공유",
+    "문구 복사",
+    "사진은 기기에서만 처리됩니다",
+    "떠나고, 우연히 만나다.",
+    "사진을 읽을 수 없습니다"
+  ]
+];
 const extra = [
   ['站點／日期（選填）','填入抽中的站名','尺寸','格式','已複製文案','已下載作品，可貼上分享文案。','無法匯出照片'],
   ['Stop / date (optional)','Use drawn stop','Size','Format','Caption copied','Image downloaded. Paste the caption to share.','Could not export image'],
@@ -44,7 +85,10 @@ let photo, style = 0, lang = 0, sequence = 0;
 let useSelectedName = false;
 const palette = [
   ['#f04727','#171511'], ['#161324','#dcff4d'], ['#f0eadf','#193a6c'],
-  ['#e8e3d7','#342e26'], ['#2934a6','#ffd0b5'], ['#faf9f6','#242321']
+  ['#e8e3d7','#342e26'], ['#2934a6','#ffd0b5'], ['#faf9f6','#242321'],
+  ['#f6f2e9','#484337'], ['#ced8ce','#2c4640'], ['#e7dfcf','#493b30'],
+  ['#334b58','#ece5d5'], ['#f7f4ed','#4e413a'], ['#d9c4b7','#553e37'],
+  ['#edeee9','#44545a'], ['#f3ecdb','#34463e']
 ];
 function type(text, x, y, font, limit) {
   ctx.font = font;
@@ -64,7 +108,6 @@ function render() {
   if (canvas.height !== h) canvas.height = h;
   canvas.hidden = false;
   ctx.fillStyle = bg; ctx.fillRect(0,0,w,h); ctx.fillStyle = ctx.strokeStyle = ink; ctx.lineWidth = 2;
-  const title = t[8 + style];
   const location = note || strings.title[lang];
   const bold = size => '900 ' + size + 'px system-ui,sans-serif';
   const serif = size => 'italic ' + size + 'px Georgia,serif';
@@ -79,37 +122,93 @@ function render() {
     ctx.fillStyle = '#161324';
     ctx.fillRect(0, h-243, w, 243);
     ctx.fillStyle = ink;
-    type('After Hours', 38, h-120, serif(136), 1004);
-    type(location, 48, h-70, mono(30), 980);
+    type(location, 38, h-120, serif(106), 1004);
   } else if (style === 2) {
     ctx.fillStyle = ink;
     ctx.fillRect(0,0,178,h);
     ctx.save(); ctx.translate(132,h-42); ctx.rotate(-Math.PI/2);
-    ctx.fillStyle = bg; type('CITY WALK',0,0,bold(153),h-90); ctx.restore();
+    ctx.fillStyle = bg; type('CHANCECRAFT',0,0,bold(153),h-90); ctx.restore();
     imageBox(200,40,850,h-214);
     ctx.fillStyle = ink;
     type(location,210,h-97,serif(63),825);
   } else if (style === 3) {
-    type('Field Notes',42,124,serif(111),920);
+    type(location,42,124,serif(111),920);
     ctx.fillRect(44,150,992,2);
     const top = 182, ph = h-418;
     ctx.save(); ctx.translate(540,top+ph/2); ctx.rotate(-0.032);
     ctx.shadowColor='#342e2640'; ctx.shadowBlur=18;
     ctx.fillStyle='#fffefa'; ctx.fillRect(-475,-ph/2,950,ph);
     ctx.shadowBlur=0; imageBox(-453,-ph/2+22,906,ph-44); ctx.restore();
-    type(location,52,h-110,serif(52),976);
+    type(t[7],52,h-110,serif(32),976);
   } else if (style === 4) {
     ctx.fillStyle=ink; ctx.fillRect(w*.59,0,w*.41,h);
-    ctx.fillStyle='#fff1df'; type('COLOR',36,162,bold(186),1008);
+    ctx.fillStyle='#fff1df'; type('CHANCE',36,162,bold(186),1008);
     imageBox(32,200,1016,h-405);
     ctx.fillStyle='#17152b'; ctx.fillRect(32,h-175,1016,94);
     ctx.fillStyle='#fff1df'; type(location,52,h-110,bold(50),966);
-  } else {
-    type('SILVER PRINT',48,87,'57px Georgia,serif',985);
+  } else if (style === 5) {
+    type('CHANCECRAFT',48,87,'57px Georgia,serif',985);
     ctx.fillRect(48,110,984,2);
     imageBox(88,158,904,h-430);
     type(location,48,h-152,'68px Georgia,serif',984);
     type(t[7],50,h-94,serif(30),976);
+  } else if (style === 6) {
+    // A small photographic print floated high on warm uncoated stock.
+    imageBox(112,84,856,h-410);
+    ctx.textAlign='center';
+    type(note,540,h-188,'40px Georgia,serif',878);
+    ctx.fillRect(510,h-132,60,2);
+    ctx.textAlign='left';
+  } else if (style === 7) {
+    // Sage book cloth with an ivory tipped-in plate and a narrow binding.
+    ctx.fillStyle='#a7b5a7'; ctx.fillRect(36,0,5,h);
+    ctx.fillStyle='#faf8ef'; ctx.fillRect(94,74,912,h-278);
+    imageBox(115,95,870,h-320);
+    ctx.fillStyle=ink; type(note,100,h-125,serif(38),898);
+  } else if (style === 8) {
+    // Photo corners hold the print above a ruled space for a handwritten note.
+    const x=82,y=100,pw=916,ph=h-430;
+    ctx.fillStyle='#faf6ed'; ctx.fillRect(x,y,pw,ph);
+    imageBox(x+16,y+16,pw-32,ph-32);
+    ctx.fillStyle='#8a7865';
+    for (const [cx,cy,sx,sy] of [[x,y,1,1],[x+pw,y,-1,1],[x,y+ph,1,-1],[x+pw,y+ph,-1,-1]]) {
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+sx*34,cy);ctx.lineTo(cx,cy+sy*34);ctx.fill();
+    }
+    ctx.fillStyle='#bdae99';ctx.fillRect(x,h-172,pw,2);
+    ctx.fillStyle=ink;type(note,x,h-187,serif(42),pw);
+  } else if (style === 9) {
+    // Blue-grey exhibition mount with fine brass rules.
+    ctx.strokeStyle='#ae9c77';ctx.strokeRect(45,48,990,h-165);
+    imageBox(82,88,916,h-348);
+    ctx.fillStyle=ink;type(note,85,h-164,'36px Georgia,serif',905);
+  } else if (style === 10) {
+    // A book spread: the photograph crosses the gutter but the caption sits outside it.
+    const gutter=198;
+    ctx.fillStyle='#e6e0d6';ctx.fillRect(gutter,36,3,h-132);
+    imageBox(230,78,795,h-236);
+    ctx.save();ctx.translate(143,h-160);ctx.rotate(-Math.PI/2);
+    ctx.fillStyle=ink;type(note,0,0,'38px Georgia,serif',h-270);ctx.restore();
+  } else if (style === 11) {
+    // A wide white instant-print margin, finished with two translucent tape tabs.
+    const ph=h-272;
+    ctx.fillStyle='#fffdf7';ctx.fillRect(90,80,900,ph);
+    imageBox(119,110,842,ph-158);
+    ctx.fillStyle='#c2ac838c';ctx.fillRect(134,64,150,35);ctx.fillRect(803,64,134,35);
+    ctx.fillStyle=ink;type(note,126,h-240,serif(39),825);
+  } else if (style === 12) {
+    // An inset caption rail keeps a horizontal landscape visually open.
+    ctx.fillStyle='#dae0db';ctx.fillRect(0,h*.69,w,h*.31);
+    imageBox(54,72,972,h*.73);
+    ctx.fillStyle=ink;ctx.fillRect(58,h-180,4,52);
+    type(note,84,h-141,'38px Georgia,serif',928);
+  } else {
+    // A deckled lower edge turns the image mount into a loose journal leaf.
+    const edge=h-246;
+    ctx.fillStyle='#e1e7dc';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w,0);
+    for(let x=w;x>=0;x-=12)ctx.lineTo(x,edge+3*Math.sin(x*.086)+2*Math.cos(x*.043));
+    ctx.lineTo(0,0);ctx.fill();
+    imageBox(66,66,948,edge-120);
+    ctx.fillStyle=ink;type(note,68,h-138,'42px Georgia,serif',940);
   }
   ctx.fillStyle = style === 2 ? '#193a6c' : ink;
   type('chancecraft.github.io',style === 2 ? 210 : 48,h-30,mono(22),670);
@@ -118,7 +217,7 @@ function render() {
     const lw = logo.naturalWidth*scale, lh = logo.naturalHeight*scale;
     ctx.drawImage(logo,w-58-lw,h-16-lh,lw,lh);
   }
-  q('studioStatus').textContent = title;
+
 }
 logo.onload = render; logo.src = 'brand.jpg';
 function translate() {
@@ -141,6 +240,18 @@ new MutationObserver(() => { translate(); updateControls(); }).observe(document.
   {attributes:true,attributeFilter:['lang']});
 new MutationObserver(updateControls).observe(q('station'),{childList:true});
 translate(); updateControls();
+let remainingStyles=[];
+function nextStyle() {
+  if (!remainingStyles.length) {
+    remainingStyles=palette.map((_,index)=>index);
+    // At a cycle boundary, keep the previous frame out of the first draw.
+    if (remainingStyles.length>1 && style>=0) {
+      remainingStyles.splice(style,1); remainingStyles.push(style);
+      return remainingStyles.splice(Math.floor(Math.random()*(remainingStyles.length-1)),1)[0];
+    }
+  }
+  return remainingStyles.splice(Math.floor(Math.random()*remainingStyles.length),1)[0];
+}
 q('studioFile').onchange = async () => {
   const file = q('studioFile').files[0], seq = ++sequence;
   if (!file) return;
@@ -149,8 +260,8 @@ q('studioFile').onchange = async () => {
   try {
     const im = new Image(); im.src = url; await im.decode();
     if (seq !== sequence) return;
-    photo = im; style = Math.floor(Math.random()*6); render();
-  } catch { if (seq === sequence) q('studioStatus').textContent = words[lang][14]; }
+    photo = im; remainingStyles=[]; style=-1; style=nextStyle(); render();
+  } catch { if (seq === sequence) q('studioStatus').textContent = words[lang][8]; }
   finally { URL.revokeObjectURL(url); updateControls(); }
 };
 q('useStop').onclick = () => {
@@ -158,7 +269,7 @@ q('useStop').onclick = () => {
 };
 q('studioNote').oninput = () => { useSelectedName = false; render(); };
 q('studioRatio').onchange = render;
-q('studioShuffle').onclick = () => { style = (style + 1 + Math.floor(Math.random()*5)) % 6; render(); };
+q('studioShuffle').onclick = () => { style = nextStyle(); q('studioStatus').textContent=''; render(); };
 function caption() {
   return [strings.join[lang], q('studioNote').value.trim(), 'IG @chancecraft.studio',
     '#偶然製造 #迷路在高雄 #CHANCECRAFT #LostInMyHometown','https://chancecraft.github.io/']
